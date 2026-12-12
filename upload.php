@@ -32,6 +32,18 @@ if ($_FILES["fileToUpload"]["error"] !== UPLOAD_ERR_OK) {
 
 $fileName = basename((string)$_FILES["fileToUpload"]["name"]);
 $target_file = $target_dir . "/" . $fileName;
+if (file_exists($target_file)) {
+    $info = pathinfo($fileName);
+    $nameOnly = $info['filename'];
+    $ext = isset($info['extension']) && $info['extension'] !== '' ? '.' . $info['extension'] : '';
+    $counter = 1;
+
+    while (file_exists($target_dir . "/" . $nameOnly . "_" . $counter . $ext)) {
+        $counter++;
+    }
+    $fileName = $nameOnly . "_" . $counter . $ext;
+    $target_file = $target_dir . "/" . $fileName;
+}
 
 //Kopiowanie pliku do katalogu użytkownika i przekierowanie z odpowiednim komunikatem
 if (move_uploaded_file($_FILES["fileToUpload"]["tmp_name"], $target_file)) {

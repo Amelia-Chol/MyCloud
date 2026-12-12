@@ -58,6 +58,22 @@ function formatujRozmiar(int $bytes): string {
     if ($bytes < 1048576) return round($bytes / 1024, 1) . ' KB';
     return round($bytes / 1048576, 2) . ' MB';
 }
+function rozmiarKatalogu(string $dirPath): int {
+    $total = 0;
+    $items = scandir($dirPath);
+    if ($items !== false) {
+        foreach ($items as $item) {
+            if ($item === '.' || $item === '..') {
+                continue;
+            }
+            $fullPath = $dirPath . '/' . $item;
+            if (is_file($fullPath)) {
+                $total += (int)filesize($fullPath);
+            }
+        }
+    }
+    return $total;
+}
 
 // Rozpoznawanie typu multimediów do podglądu w przeglądarce
 function wykryjTypMedia(string $filename): string {
@@ -157,7 +173,7 @@ if (isset($komunikaty[$msg])) {
                         <?php else: ?>
                             <!-- Powrót do katalogu macierzystego -->
                             <a href="home.php" class="btn btn-outline-secondary btn-sm" title="Powrót do katalogu macierzystego">
-                                <i class="bi bi-arrow-90deg-up fs-6 me-1"></i> Level up
+                                <i class="bi bi-arrow-90deg-up fs-6 me-1"></i> Powrót
                             </a>
                         <?php endif; ?>
                     </div>
@@ -183,28 +199,27 @@ if (isset($komunikaty[$msg])) {
                                 </tr>
                             </thead>
                             <tbody>
-                                <!-- Lista podkatalogów -->
-                                <?php foreach ($folders as $folder): ?>
-                                    <tr>
-                                        <td>
-                                            <a href="home.php?dir=<?php echo urlencode($folder); ?>" class="text-decoration-none fw-semibold">
-                                                <i class="bi bi-folder-fill text-warning fs-5 me-2"></i><?php echo htmlspecialchars($folder); ?>
-                                            </a>
-                                        </td>
-                                        <td><span class="badge bg-warning text-dark">Folder</span></td>
-                                        <td>—</td>
-                                        <td><?php echo date('Y-m-d H:i', filemtime($activeAbsDir . '/' . $folder)); ?></td>
-                                        <td class="text-end">
-                                            <!-- Ikona usuwania podkatalogu -->
-                                            <a href="delete.php?item=<?php echo urlencode($folder); ?>"
-                                               onclick="return confirm('Czy na pewno chcesz usunąć podkatalog „<?php echo htmlspecialchars($folder, ENT_QUOTES); ?>” wraz z jego zawartością?');"
-                                               class="btn btn-sm btn-outline-danger" title="Usuń podkatalog">
-                                                <i class="bi bi-trash"></i>
-                                            </a>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-
+                               <!-- Lista podkatalogów -->
+								<?php foreach ($folders as $folder): ?>
+									<tr>
+										<td>
+											<a href="home.php?dir=<?php echo urlencode($folder); ?>" class="text-decoration-none fw-semibold">
+												<i class="bi bi-folder-fill text-warning fs-5 me-2"></i><?php echo htmlspecialchars($folder); ?>
+											</a>
+										</td>
+										<td><span class="badge bg-warning text-dark">Folder</span></td>
+										<td><?php echo formatujRozmiar(rozmiarKatalogu($activeAbsDir . '/' . $folder)); ?></td>
+										<td><?php echo date('Y-m-d H:i', filemtime($activeAbsDir . '/' . $folder)); ?></td>
+										<td class="text-end">
+											<!-- Ikona usuwania podkatalogu -->
+											<a href="delete.php?item=<?php echo urlencode($folder); ?>"
+											onclick="return confirm('Czy na pewno chcesz usunąć podkatalog „<?php echo htmlspecialchars($folder, ENT_QUOTES); ?>” wraz z jego zawartością?');"
+											class="btn btn-sm btn-outline-danger" title="Usuń podkatalog">
+												<i class="bi bi-trash"></i>
+											</a>
+										</td>
+									</tr>
+								<?php endforeach; ?>
                                 <!-- Lista plików -->
                                 <?php foreach ($files as $file): ?>
                                     <?php
@@ -212,7 +227,6 @@ if (isset($komunikaty[$msg])) {
                                     $mediaType = wykryjTypMedia($file['name']);
                                     $dirQuery = ($currentSubdir !== '') ? ('&dir=' . urlencode($currentSubdir)) : '';
                                     $downloadHref = 'download.php?file=' . urlencode($file['name']) . $dirQuery;
-
                                     $ikonaPliku = 'bi-file-earmark-text text-secondary';
                                     if ($mediaType === 'audio') $ikonaPliku = 'bi-file-earmark-music text-success';
                                     elseif ($mediaType === 'video') $ikonaPliku = 'bi-file-earmark-play text-danger';
@@ -344,6 +358,5 @@ if (isset($komunikaty[$msg])) {
         document.getElementById('mediaPreviewBody').innerHTML = '';
     });
     </script>
-
 </body>
 </html>
