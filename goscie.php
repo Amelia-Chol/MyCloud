@@ -5,9 +5,12 @@ if (!isset($_SESSION['loggedin']) || $_SESSION['loggedin'] !== true) {
     header('Location: login.php');
     exit();
 }
+
 require_once 'db.php';
+
 $result = $conn->query("SELECT * FROM goscieportalu ORDER BY datetime DESC");
 
+// Czytelne formatowanie przeglądarki, wersji i systemu
 function formatujPrzegladarke(string $ua): string {
     $system = '';
     if (str_contains($ua, 'Windows NT 10.0')) $system = 'Windows 10/11';
@@ -38,6 +41,7 @@ function formatujPrzegladarke(string $ua): string {
     return htmlspecialchars($ua);
 }
 
+// Pobieranie geolokalizacji na podstawie IP
 $geoCache = [];
 function pobierzGeo(string $ip, array &$cache): ?object {
     if ($ip === '' || $ip === '127.0.0.1' || $ip === '::1') {
@@ -60,18 +64,14 @@ function pobierzGeo(string $ip, array &$cache): ?object {
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">  
-    <meta name="description" content="Twój Opis">
-    <meta name="author" content="Twoje dane">
-    <meta name="keywords" content="Twoje słowa kluczowe">
     <title>Cholewińska</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-GLhlTQ8iRABdZLl6O3oVMWSktQOp6b7In1Zl3/Jr59b6EGGoI1aFkw7cmDA6j6gD" crossorigin="anonymous">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.10.24/css/dataTables.bootstrap5.min.css">
-    <style type="text/css" class="init"></style>
     <link rel="stylesheet" type="text/css" href="twoj_css.css">
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js" integrity="sha384-w76AqPfDkMBDXo30jS1Sgez6pr3x5MlQ1ZAGC+nuZB+EYdgRZgiwxhTBTkF7CXvN" crossorigin="anonymous"></script>
-    <script type="text/javascript" language="javascript" src="https://code.jquery.com/jquery-3.5.1.js"></script>
-    <script type="text/javascript" language="javascript" src="https://cdn.datatables.net/1.10.24/js/jquery.dataTables.min.js"></script>
-    <script type="text/javascript" language="javascript" src="https://cdn.datatables.net/1.10.24/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="text/javascript" src="https://code.jquery.com/jquery-3.5.1.js"></script>
+    <script type="text/javascript" src="https://cdn.datatables.net/1.10.24/js/jquery.dataTables.min.js"></script>
+    <script type="text/javascript" src="https://cdn.datatables.net/1.10.24/js/dataTables.bootstrap5.min.js"></script>
     <script type="text/javascript" src="twoj_js.js?v=<?php echo filemtime('twoj_js.js'); ?>"></script>
     <script>
         $(document).ready(function() {
@@ -101,25 +101,20 @@ function pobierzGeo(string $ip, array &$cache): ?object {
     <main> 
         <section class="sekcja1">   
             <div class="container-fluid bg-white p-4 rounded shadow-sm border">
-                <h3>Rejestr gości portalu</h3>
+                <h3>Rejestr prób logowania i gości portalu</h3>
                 <hr>
                 <div class="table-responsive">
-                    <table id="tabelaGosci" class="table table-striped table-bordered table-sm align-middle" style="width:100%; font-size: 0.85rem;">
+                    <table id="tabelaGosci" class="table table-striped table-bordered table-sm align-middle" style="width:100%; font-size: 0.9rem;">
                         <thead class="table-primary">
                             <tr>
                                 <th>ID</th>
-                                <th>Data i czas wizyty</th>
+                                <th>Użytkownik</th>
+                                <th>Status</th>
+                                <th>Data i czas</th>
                                 <th>Adres IP</th>
                                 <th>Lokalizacja</th>
-                                <th>Współrzędne</th>
                                 <th>Google Maps</th>
                                 <th>Przeglądarka</th>
-                                <th>Rozdzielczość ekranu</th>
-                                <th>Rozmiar okna</th>
-                                <th>Głębia kolorów</th>
-                                <th>Cookies</th>
-                                <th>Java</th>
-                                <th>Język</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -136,13 +131,23 @@ function pobierzGeo(string $ip, array &$cache): ?object {
                                         $details->city ?? ''
                                     ]);
                                     $lokalizacjaTekst = !empty($miejsceCzesci) ? implode(', ', $miejsceCzesci) : 'Brak danych';
+                                    $status = (string)($row['status'] ?? 'WIZYTA');
                                     ?>
                                     <tr>
                                         <td><?php echo (int)$row['id']; ?></td>
+                                        <td><strong><?php echo htmlspecialchars((string)($row['username'] ?? 'Gość')); ?></strong></td>
+                                        <td>
+                                            <?php if ($status === 'SUKCES'): ?>
+                                                <span class="badge bg-success">SUKCES</span>
+                                            <?php elseif ($status === 'BLAD'): ?>
+                                                <span class="badge bg-danger">BŁĄD LOGOWANIA</span>
+                                            <?php else: ?>
+                                                <span class="badge bg-secondary"><?php echo htmlspecialchars($status); ?></span>
+                                            <?php endif; ?>
+                                        </td>
                                         <td><?php echo htmlspecialchars((string)$row['datetime']); ?></td>
                                         <td><?php echo htmlspecialchars($ip); ?></td>
                                         <td><?php echo htmlspecialchars($lokalizacjaTekst); ?></td>
-                                        <td><?php echo ($loc !== '') ? htmlspecialchars($loc) : '<span class="text-muted">Brak</span>'; ?></td>
                                         <td>
                                             <?php if ($loc !== ''): ?>
                                                 <a href="https://www.google.pl/maps/place/<?php echo htmlspecialchars($loc); ?>" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2">
@@ -155,12 +160,6 @@ function pobierzGeo(string $ip, array &$cache): ?object {
                                         <td title="<?php echo htmlspecialchars((string)$row['user_agent']); ?>">
                                             <?php echo formatujPrzegladarke((string)$row['user_agent']); ?>
                                         </td>
-                                        <td><?php echo htmlspecialchars((string)$row['screen_res']); ?></td>
-                                        <td><?php echo htmlspecialchars((string)$row['window_res']); ?></td>
-                                        <td><?php echo (int)$row['color_depth']; ?>-bit</td>
-                                        <td><?php echo ((int)$row['cookies_enabled'] === 1 || $row['cookies_enabled'] === 'TAK') ? 'TAK' : 'NIE'; ?></td>
-                                        <td><?php echo ((int)$row['java_enabled'] === 1 || $row['java_enabled'] === 'TAK') ? 'TAK' : 'NIE'; ?></td>
-                                        <td><?php echo htmlspecialchars((string)$row['browser_lang']); ?></td>
                                     </tr>
                                 <?php endwhile; ?>
                             <?php endif; ?>

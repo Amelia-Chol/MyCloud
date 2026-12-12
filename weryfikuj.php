@@ -1,28 +1,55 @@
-<?php
-declare(strict_types=1);
+<?php declare(strict_types=1);
 session_start();
 
-$user = htmlentities($_POST['user'] ?? '', ENT_QUOTES, "UTF-8");
-$pass = htmlentities($_POST['pass'] ?? '', ENT_QUOTES, "UTF-8");
-require_once 'db.php';
-$result = mysqli_query($link, "SELECT * FROM users WHERE username='$user'");
-$rekord = mysqli_fetch_array($result);
+$user = trim((string)($_POST['user'] ?? ''));
+$pass = (string)($_POST['pass'] ?? '');
 
-if (!$rekord) {
-    mysqli_close($link);
-    header('Location: login.php?error=no_user&user=' . urlencode($user));
-    exit();
-} elseif ($rekord['password'] !== $pass) {
-    mysqli_close($link);
-    header('Location: login.php?error=wrong_pass&user=' . urlencode($user));
-    exit();
-} else {
-    $_SESSION['loggedin'] = true;
-    $_SESSION['username'] = $user;
-    $_SESSION['avatar'] = !empty($rekord['avatar']) ? $rekord['avatar'] : 'avatars/default.png';
-    
-    mysqli_close($link);
-    header('Location: home.php');
+if ($user === '' || $pass === '') {
+    header('Location: login.php?error=empty');
     exit();
 }
-?>
+
+require_once 'db.php';
+
+$ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+$ua = substr((string)($_SERVER['HTTP_USER_AGENT'] ?? 'Nieznana'), 0, 255);
+
+//Zapis próby logowania do tabeli goscieportalu 
+function zapiszProbeLogowania(mysqli $conn, string $login, string $status, string $ip, string $ua): void {
+    $stmt = $conn->prepare("INSERT INTO goscieportalu (username, ipaddress, datetime, status, user_agent) VALUES (?, ?, NOW(), ?, ?)");
+    if ($stmt) {
+        $stmt->bind_param("ssss", $login, $ip, $status, $ua);
+        $stmt->execute();
+        $stmt->close();
+    }
+}
+
+//Pobranie użytkownika z bazy
+$stmtUser = $conn->prepare("SELECT id, username, password, avatar FROM users WHERE username = ?");
+$stmtUser->bind_param("s", $user);
+$stmtUser->execute();
+$resUser = $stmtUser->get_result();
+$rekord = $resUser->fetch_assoc();
+$stmtUser->close();
+
+//Weryfikacja loginu i hasła
+if (!$rekord || $rekord['password'] !== $pass) {
+    zapiszProbeLogowania($conn, $user, 'BLAD', $ip, $ua);
+    $conn->close();
+
+    $errCode = !$rekord ? 'no_user' : 'wrong_pass';
+    header('Location: login.php?error=' . $errCode . '&user=' . urlencode($user));
+    exit();
+}
+
+//Poprawne logowanie
+zapiszProbeLogowania($conn, $user, 'SUKCES', $ip, $ua);
+
+$_SESSION['loggedin'] = true;
+$_SESSION['username'] = $user;
+$_SESSION['avatar']   = !empty($rekord['avatar']) ? $rekord['avatar'] : 'avatars/default.png';
+$_SESSION['home_dir'] = 'storage/' . $user;
+
+$conn->close();
+header('Location: home.php');
+exit();
