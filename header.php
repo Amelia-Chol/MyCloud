@@ -21,15 +21,11 @@ if (session_status() === PHP_SESSION_NONE) {
                              Goście portalu
                         </a>
                     </li>
-
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
-                             Diagnostyka i Sieć
+                    
+                    <li class="nav-item">
+                        <a class="nav-link" href="home.php">
+                            MyCloud
                         </a>
-                        <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="index1.php">1. </a></li>
-                         
-                        </ul>
                     </li>
 
                 </ul>

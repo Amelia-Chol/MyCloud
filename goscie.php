@@ -8,7 +8,7 @@ if (!isset($_SESSION['loggedin']) || $_SESSION['loggedin'] !== true) {
 
 require_once 'db.php';
 
-$result = $conn->query("SELECT * FROM goscieportalu ORDER BY datetime DESC");
+$result = $conn->query("SELECT * FROM goscieportalu WHERE status IN ('SUKCES', 'BLAD') ORDER BY id DESC");
 
 // Czytelne formatowanie przeglądarki, wersji i systemu
 function formatujPrzegladarke(string $ua): string {

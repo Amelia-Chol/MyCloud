@@ -14,7 +14,7 @@ require_once 'db.php';
 $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
 $ua = substr((string)($_SERVER['HTTP_USER_AGENT'] ?? 'Nieznana'), 0, 255);
 
-//Zapis próby logowania do tabeli goscieportalu 
+//Zapis każdej próby logowania do tabeli goscieportalu
 function zapiszProbeLogowania(mysqli $conn, string $login, string $status, string $ip, string $ua): void {
     $stmt = $conn->prepare("INSERT INTO goscieportalu (username, ipaddress, datetime, status, user_agent) VALUES (?, ?, NOW(), ?, ?)");
     if ($stmt) {
@@ -24,7 +24,7 @@ function zapiszProbeLogowania(mysqli $conn, string $login, string $status, strin
     }
 }
 
-//Pobranie użytkownika z bazy
+//Pobranie danych użytkownika z bazy na podstawie loginu
 $stmtUser = $conn->prepare("SELECT id, username, password, avatar FROM users WHERE username = ?");
 $stmtUser->bind_param("s", $user);
 $stmtUser->execute();
@@ -32,7 +32,7 @@ $resUser = $stmtUser->get_result();
 $rekord = $resUser->fetch_assoc();
 $stmtUser->close();
 
-//Weryfikacja loginu i hasła
+//Weryfikacja poprawności loginu i hasła
 if (!$rekord || $rekord['password'] !== $pass) {
     zapiszProbeLogowania($conn, $user, 'BLAD', $ip, $ua);
     $conn->close();
@@ -45,6 +45,13 @@ if (!$rekord || $rekord['password'] !== $pass) {
 //Poprawne logowanie
 zapiszProbeLogowania($conn, $user, 'SUKCES', $ip, $ua);
 
+//Upewnienie się, że katalog macierzysty użytkownika istnieje na serwerze
+$homeDir = __DIR__ . '/storage/' . $user;
+if (!is_dir($homeDir)) {
+    mkdir($homeDir, 0755, true);
+}
+
+//Ustawienie zmiennych sesyjnych użytkownika 
 $_SESSION['loggedin'] = true;
 $_SESSION['username'] = $user;
 $_SESSION['avatar']   = !empty($rekord['avatar']) ? $rekord['avatar'] : 'avatars/default.png';
